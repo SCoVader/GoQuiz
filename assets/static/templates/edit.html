@@ -1,0 +1,57 @@
+<!Doctype html>
+<html>
+    <head>
+        <title>
+            Edit quiz
+        </title>
+        <link rel="stylesheet" href="styles.css">
+    </head>
+<body>
+
+    <h1>Edit quiz</h1>
+    <span id="msg"></span>
+    <form id="fieldContainer" action="/save/{{.Title}}" method="POST">
+        <button type="button" id="addButton">Add question</button>
+        <input type="submit" value="Save">
+        <input name="quizName"><br><br>
+        <fieldset id="q1">
+            <legend>Question:</legend>
+            <textarea name="question"></textarea><br><br>
+            <input type="radio" name="isRight">
+            <input name="q1-0"><br><br>
+            <input type="radio" name="isRight">
+            <input name="q1-1"><br><br>
+            <input type="radio" name="isRight">
+            <input name="q1-2"><br><br>
+            <input type="radio" name="isRight">
+            <input name="q1-3"><br><br>
+        </fieldset>
+    </form>
+</body>
+<script>
+    const msg = document.getElementById('msg');
+    let counter = 1
+    document.getElementById('addButton').addEventListener('click', function () {
+        counter++
+        const container = document.getElementById('fieldContainer');
+        const fieldset = document.getElementById("q1")
+        const newField = fieldset.cloneNode(true)
+        let id = "q"+counter
+        newField.id = id
+        
+        const btn = document.createElement('button')
+        btn.setAttribute('type', 'button')
+        btn.setAttribute('class', 'removeQuestion')
+        btn.setAttribute('onclick', 'removeQuestion("'+ id + '")')
+        btn.innerText = 'Remove'
+        newField.appendChild(btn)
+        container.appendChild(newField);
+    });
+
+    function removeQuestion(param) {
+        counter--;
+        document.getElementById(param)?.remove()
+    };
+</script>
+
+</html>
