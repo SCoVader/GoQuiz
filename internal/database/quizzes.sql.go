@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-const createAnswer = `-- name: CreateAnswer :one
+const createAnswer = `-- name: CreateAnswer :exec
 insert into "answers"("id", "number", "created_at", "updated_at", "body", "is_correct", "question_id")
 values(
 ?,
@@ -20,7 +20,7 @@ datetime("now", "localtime"),
 ?,
 ?,
 ?
-)returning id, number, created_at, updated_at, body, is_correct, question_id
+)
 `
 
 type CreateAnswerParams struct {
@@ -31,28 +31,18 @@ type CreateAnswerParams struct {
 	QuestionID []byte `json:"question_id"`
 }
 
-func (q *Queries) CreateAnswer(ctx context.Context, arg CreateAnswerParams) (Answer, error) {
-	row := q.db.QueryRowContext(ctx, createAnswer,
+func (q *Queries) CreateAnswer(ctx context.Context, arg CreateAnswerParams) error {
+	_, err := q.exec(ctx, q.createAnswerStmt, createAnswer,
 		arg.ID,
 		arg.Number,
 		arg.Body,
 		arg.IsCorrect,
 		arg.QuestionID,
 	)
-	var i Answer
-	err := row.Scan(
-		&i.ID,
-		&i.Number,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Body,
-		&i.IsCorrect,
-		&i.QuestionID,
-	)
-	return i, err
+	return err
 }
 
-const createQuestion = `-- name: CreateQuestion :one
+const createQuestion = `-- name: CreateQuestion :exec
 insert into "questions"("id", "number", "created_at", "updated_at", "body", "quiz_id")
 values(
 ?,
@@ -61,7 +51,7 @@ datetime("now", "localtime"),
 datetime("now", "localtime"),
 ?,
 ?
-)returning id, number, created_at, updated_at, body, quiz_id
+)
 `
 
 type CreateQuestionParams struct {
@@ -71,33 +61,24 @@ type CreateQuestionParams struct {
 	QuizID []byte `json:"quiz_id"`
 }
 
-func (q *Queries) CreateQuestion(ctx context.Context, arg CreateQuestionParams) (Question, error) {
-	row := q.db.QueryRowContext(ctx, createQuestion,
+func (q *Queries) CreateQuestion(ctx context.Context, arg CreateQuestionParams) error {
+	_, err := q.exec(ctx, q.createQuestionStmt, createQuestion,
 		arg.ID,
 		arg.Number,
 		arg.Body,
 		arg.QuizID,
 	)
-	var i Question
-	err := row.Scan(
-		&i.ID,
-		&i.Number,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Body,
-		&i.QuizID,
-	)
-	return i, err
+	return err
 }
 
-const createQuiz = `-- name: CreateQuiz :one
+const createQuiz = `-- name: CreateQuiz :exec
 insert into "quizzes"("id", "created_at", "updated_at", "name")
 values(
 ?,
 datetime("now", "localtime"),
 datetime("now", "localtime"),
 ?
-)returning id, created_at, updated_at, name
+)
 `
 
 type CreateQuizParams struct {
@@ -105,16 +86,9 @@ type CreateQuizParams struct {
 	Name string `json:"name"`
 }
 
-func (q *Queries) CreateQuiz(ctx context.Context, arg CreateQuizParams) (Quiz, error) {
-	row := q.db.QueryRowContext(ctx, createQuiz, arg.ID, arg.Name)
-	var i Quiz
-	err := row.Scan(
-		&i.ID,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-		&i.Name,
-	)
-	return i, err
+func (q *Queries) CreateQuiz(ctx context.Context, arg CreateQuizParams) error {
+	_, err := q.exec(ctx, q.createQuizStmt, createQuiz, arg.ID, arg.Name)
+	return err
 }
 
 const getAnswers = `-- name: GetAnswers :many
@@ -124,7 +98,7 @@ order by "number" asc
 `
 
 func (q *Queries) GetAnswers(ctx context.Context, questionID []byte) ([]Answer, error) {
-	rows, err := q.db.QueryContext(ctx, getAnswers, questionID)
+	rows, err := q.query(ctx, q.getAnswersStmt, getAnswers, questionID)
 	if err != nil {
 		return nil, err
 	}
@@ -161,7 +135,7 @@ order by "number" asc
 `
 
 func (q *Queries) GetQuestions(ctx context.Context, quizID []byte) ([]Question, error) {
-	rows, err := q.db.QueryContext(ctx, getQuestions, quizID)
+	rows, err := q.query(ctx, q.getQuestionsStmt, getQuestions, quizID)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +170,7 @@ where "id"=?
 `
 
 func (q *Queries) GetQuizById(ctx context.Context, id []byte) (Quiz, error) {
-	row := q.db.QueryRowContext(ctx, getQuizById, id)
+	row := q.queryRow(ctx, q.getQuizByIdStmt, getQuizById, id)
 	var i Quiz
 	err := row.Scan(
 		&i.ID,
@@ -213,7 +187,7 @@ where "name"=?
 `
 
 func (q *Queries) GetQuizByName(ctx context.Context, name string) (Quiz, error) {
-	row := q.db.QueryRowContext(ctx, getQuizByName, name)
+	row := q.queryRow(ctx, q.getQuizByNameStmt, getQuizByName, name)
 	var i Quiz
 	err := row.Scan(
 		&i.ID,
@@ -237,7 +211,7 @@ type GetQuizzesRow struct {
 }
 
 func (q *Queries) GetQuizzes(ctx context.Context) ([]GetQuizzesRow, error) {
-	rows, err := q.db.QueryContext(ctx, getQuizzes)
+	rows, err := q.query(ctx, q.getQuizzesStmt, getQuizzes)
 	if err != nil {
 		return nil, err
 	}

@@ -7,6 +7,7 @@ package database
 import (
 	"context"
 	"database/sql"
+	"fmt"
 )
 
 type DBTX interface {
@@ -20,12 +21,138 @@ func New(db DBTX) *Queries {
 	return &Queries{db: db}
 }
 
+func Prepare(ctx context.Context, db DBTX) (*Queries, error) {
+	q := Queries{db: db}
+	var err error
+	if q.createAnswerStmt, err = db.PrepareContext(ctx, createAnswer); err != nil {
+		return nil, fmt.Errorf("error preparing query CreateAnswer: %w", err)
+	}
+	if q.createQuestionStmt, err = db.PrepareContext(ctx, createQuestion); err != nil {
+		return nil, fmt.Errorf("error preparing query CreateQuestion: %w", err)
+	}
+	if q.createQuizStmt, err = db.PrepareContext(ctx, createQuiz); err != nil {
+		return nil, fmt.Errorf("error preparing query CreateQuiz: %w", err)
+	}
+	if q.getAnswersStmt, err = db.PrepareContext(ctx, getAnswers); err != nil {
+		return nil, fmt.Errorf("error preparing query GetAnswers: %w", err)
+	}
+	if q.getQuestionsStmt, err = db.PrepareContext(ctx, getQuestions); err != nil {
+		return nil, fmt.Errorf("error preparing query GetQuestions: %w", err)
+	}
+	if q.getQuizByIdStmt, err = db.PrepareContext(ctx, getQuizById); err != nil {
+		return nil, fmt.Errorf("error preparing query GetQuizById: %w", err)
+	}
+	if q.getQuizByNameStmt, err = db.PrepareContext(ctx, getQuizByName); err != nil {
+		return nil, fmt.Errorf("error preparing query GetQuizByName: %w", err)
+	}
+	if q.getQuizzesStmt, err = db.PrepareContext(ctx, getQuizzes); err != nil {
+		return nil, fmt.Errorf("error preparing query GetQuizzes: %w", err)
+	}
+	return &q, nil
+}
+
+func (q *Queries) Close() error {
+	var err error
+	if q.createAnswerStmt != nil {
+		if cerr := q.createAnswerStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing createAnswerStmt: %w", cerr)
+		}
+	}
+	if q.createQuestionStmt != nil {
+		if cerr := q.createQuestionStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing createQuestionStmt: %w", cerr)
+		}
+	}
+	if q.createQuizStmt != nil {
+		if cerr := q.createQuizStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing createQuizStmt: %w", cerr)
+		}
+	}
+	if q.getAnswersStmt != nil {
+		if cerr := q.getAnswersStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getAnswersStmt: %w", cerr)
+		}
+	}
+	if q.getQuestionsStmt != nil {
+		if cerr := q.getQuestionsStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getQuestionsStmt: %w", cerr)
+		}
+	}
+	if q.getQuizByIdStmt != nil {
+		if cerr := q.getQuizByIdStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getQuizByIdStmt: %w", cerr)
+		}
+	}
+	if q.getQuizByNameStmt != nil {
+		if cerr := q.getQuizByNameStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getQuizByNameStmt: %w", cerr)
+		}
+	}
+	if q.getQuizzesStmt != nil {
+		if cerr := q.getQuizzesStmt.Close(); cerr != nil {
+			err = fmt.Errorf("error closing getQuizzesStmt: %w", cerr)
+		}
+	}
+	return err
+}
+
+func (q *Queries) exec(ctx context.Context, stmt *sql.Stmt, query string, args ...interface{}) (sql.Result, error) {
+	switch {
+	case stmt != nil && q.tx != nil:
+		return q.tx.StmtContext(ctx, stmt).ExecContext(ctx, args...)
+	case stmt != nil:
+		return stmt.ExecContext(ctx, args...)
+	default:
+		return q.db.ExecContext(ctx, query, args...)
+	}
+}
+
+func (q *Queries) query(ctx context.Context, stmt *sql.Stmt, query string, args ...interface{}) (*sql.Rows, error) {
+	switch {
+	case stmt != nil && q.tx != nil:
+		return q.tx.StmtContext(ctx, stmt).QueryContext(ctx, args...)
+	case stmt != nil:
+		return stmt.QueryContext(ctx, args...)
+	default:
+		return q.db.QueryContext(ctx, query, args...)
+	}
+}
+
+func (q *Queries) queryRow(ctx context.Context, stmt *sql.Stmt, query string, args ...interface{}) *sql.Row {
+	switch {
+	case stmt != nil && q.tx != nil:
+		return q.tx.StmtContext(ctx, stmt).QueryRowContext(ctx, args...)
+	case stmt != nil:
+		return stmt.QueryRowContext(ctx, args...)
+	default:
+		return q.db.QueryRowContext(ctx, query, args...)
+	}
+}
+
 type Queries struct {
-	db DBTX
+	db                 DBTX
+	tx                 *sql.Tx
+	createAnswerStmt   *sql.Stmt
+	createQuestionStmt *sql.Stmt
+	createQuizStmt     *sql.Stmt
+	getAnswersStmt     *sql.Stmt
+	getQuestionsStmt   *sql.Stmt
+	getQuizByIdStmt    *sql.Stmt
+	getQuizByNameStmt  *sql.Stmt
+	getQuizzesStmt     *sql.Stmt
 }
 
 func (q *Queries) WithTx(tx *sql.Tx) *Queries {
 	return &Queries{
-		db: tx,
+		db:                 tx,
+		tx:                 tx,
+		createAnswerStmt:   q.createAnswerStmt,
+		createQuestionStmt: q.createQuestionStmt,
+		createQuizStmt:     q.createQuizStmt,
+		getAnswersStmt:     q.getAnswersStmt,
+		getQuestionsStmt:   q.getQuestionsStmt,
+		getQuizByIdStmt:    q.getQuizByIdStmt,
+		getQuizByNameStmt:  q.getQuizByNameStmt,
+		getQuizzesStmt:     q.getQuizzesStmt,
 	}
 }

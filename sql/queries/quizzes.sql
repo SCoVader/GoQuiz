@@ -1,13 +1,13 @@
--- name: CreateQuiz :one
+-- name: CreateQuiz :exec
 insert into "quizzes"("id", "created_at", "updated_at", "name")
 values(
 ?,
 datetime("now", "localtime"),
 datetime("now", "localtime"),
 ?
-)returning *;
+);
 
--- name: CreateQuestion :one
+-- name: CreateQuestion :exec
 insert into "questions"("id", "number", "created_at", "updated_at", "body", "quiz_id")
 values(
 ?,
@@ -16,10 +16,10 @@ datetime("now", "localtime"),
 datetime("now", "localtime"),
 ?,
 ?
-)returning *;
+);
 
 
--- name: CreateAnswer :one
+-- name: CreateAnswer :exec
 insert into "answers"("id", "number", "created_at", "updated_at", "body", "is_correct", "question_id")
 values(
 ?,
@@ -29,7 +29,7 @@ datetime("now", "localtime"),
 ?,
 ?,
 ?
-)returning *;
+);
 
 -- name: GetQuizzes :many
 select "name", "created_at", "updated_at"
